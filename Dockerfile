@@ -14,7 +14,7 @@ COPY public public
 # Statically linked against musl, so it runs on the plain Alpine below.
 RUN touch src/main.rs && cargo build --release --locked && cp target/release/edns /edns
 
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates su-exec libcap \
     && addgroup -S nonroot && adduser -S -G nonroot nonroot \
     && mkdir -p /data && chown nonroot:nonroot /data

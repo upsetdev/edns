@@ -528,12 +528,12 @@ mod tests {
         for (name, h) in handlers {
             let tok = new_token();
             let qname = format!("{tok}.example.test.");
-            query(&h, &qname, RecordType::A, "172.253.236.213", Some("203.0.113.0/24")).await;
-            query(&h, &qname, RecordType::A, "185.40.106.78", None).await;
+            query(&h, &qname, RecordType::A, "198.51.100.5", Some("203.0.113.0/24")).await;
+            query(&h, &qname, RecordType::A, "192.0.2.78", None).await;
             let c = h.store.get(&tok).await.unwrap();
             assert_eq!(
                 (c.resolver_ip.as_str(), c.ecs.as_str()),
-                ("172.253.236.213", "203.0.113.0/24"),
+                ("198.51.100.5", "203.0.113.0/24"),
                 "{name}: want the first resolver and its ECS"
             );
         }
@@ -592,7 +592,7 @@ mod tests {
         assert!(!m.metadata.truncation);
 
         // Another /24 is unaffected, and the bucket refills over time.
-        assert!(!query(&h, "example.test.", RecordType::A, "198.51.101.1", None).await.metadata.truncation);
+        assert!(!query(&h, "example.test.", RecordType::A, "192.0.2.1", None).await.metadata.truncation);
         h.clock.advance(Duration::from_secs(2));
         assert!(!query(&h, "example.test.", RecordType::A, "198.51.100.1", None).await.metadata.truncation);
     }

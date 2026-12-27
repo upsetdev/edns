@@ -13,7 +13,7 @@ Try it: **[edns.upset.dev](https://edns.upset.dev)**, or from a terminal:
 $ curl -sL https://edns.upset.dev/
 {
     "dns": {
-        "ip": "172.253.211.5"
+        "ip": "192.0.2.5"
     },
     "edns": {
         "ip": "203.0.113.0"

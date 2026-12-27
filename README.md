@@ -237,11 +237,12 @@ The server refuses to start if the configuration is invalid, for example when
 
 ### Cloudflare Spectrum
 
-To receive DNS through Spectrum, deploy `worker/ingress.mjs` with a Workers
-compatibility date of `2026-12-22` or later for UDP and `redirect: "error"`.
-Set `DNS_BRIDGE_URL` to the
+Deploy `worker/index.mjs` and its import `worker/ingress.mjs` with a Workers
+compatibility date of `2026-12-22` or later. Set `DNS_BRIDGE_URL` to the
 server's HTTPS endpoint, such as `https://bridge.example.com/dns-query`.
-Use a hostname outside the delegated zone so it can resolve independently.
+Use a DNS-only hostname outside the delegated zone. UDP queries use a TLS
+socket to the server, which must return HTTP/1.1 with a fixed `Content-Length`.
+TCP queries use `fetch()`. Both paths reject redirects.
 Store the same random `DNS_BRIDGE_SECRET` as a secret on the server and the
 Worker. Keep `TOKEN_SECRET` on the server only.
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, deploy/pyo]
   pull_request:
 
 permissions:
@@ -49,8 +49,24 @@ jobs:
         with:
           context: .
           push: false
+          load: ${{ github.ref == 'refs/heads/deploy/pyo' }}
+          tags: edns:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Extract the static binary
+        if: github.event_name == 'push' && github.ref == 'refs/heads/deploy/pyo'
+        run: |
+          container=$(docker create edns:ci)
+          docker cp "$container:/edns" ./edns
+          docker rm -v "$container"
+          sha256sum edns
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/deploy/pyo'
+        with:
+          name: edns-linux-amd64
+          path: edns
+          if-no-files-found: error
+          retention-days: 1
 
   deploy:
     name: Deploy to Fly.io

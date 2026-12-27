@@ -238,7 +238,8 @@ The server refuses to start if the configuration is invalid, for example when
 ### Cloudflare Spectrum
 
 To receive DNS through Spectrum, deploy `worker/ingress.mjs` with a Workers
-compatibility date of `2026-12-16` or later. Set `DNS_BRIDGE_URL` to the
+compatibility date of `2026-12-22` or later for UDP and `redirect: "error"`.
+Set `DNS_BRIDGE_URL` to the
 server's HTTPS endpoint, such as `https://bridge.example.com/dns-query`.
 Use a hostname outside the delegated zone so it can resolve independently.
 Store the same random `DNS_BRIDGE_SECRET` as a secret on the server and the

@@ -2,7 +2,6 @@
 //! which recursive resolver your device uses, and whether it forwards an EDNS
 //! Client Subnet (ECS) option to authoritative servers.
 
-mod bridge;
 mod certstore;
 mod clock;
 mod config;
@@ -61,11 +60,7 @@ async fn run() -> anyhow::Result<()> {
     let dns_tcp = Listener::bind(&cfg.dns_addr, cfg.proxy_protocol, dns::MAX_TCP_CONNS)
         .await
         .with_context(|| format!("dns tcp {}", cfg.dns_addr))?;
-    let mut http_h = http::HttpHandler::new(cfg.clone(), store.clone());
-    if let Some(key) = &cfg.dns_bridge_secret {
-        http_h.bridge = Some(bridge::Bridge::new(dns_h.clone(), key));
-    }
-    let http_h = Arc::new(http_h);
+    let http_h = Arc::new(http::HttpHandler::new(cfg.clone(), store.clone()));
     let http_ln = Listener::bind(&cfg.http_addr, cfg.proxy_protocol, http::MAX_CONNS)
         .await
         .with_context(|| format!("http {}", cfg.http_addr))?;

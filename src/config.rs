@@ -56,6 +56,8 @@ pub struct Config {
     pub ttl: Duration,
     /// HMAC key for tokens; must match across replicas.
     pub token_secret: Vec<u8>,
+    /// Independent key shared only with the DNS ingress Worker.
+    pub dns_bridge_secret: Option<String>,
     /// Require a PROXY protocol header on TCP listeners.
     pub proxy_protocol: bool,
     /// DNS queries/s per source /24 (IPv4) or /56 (IPv6); 0 = off.
@@ -183,6 +185,10 @@ impl Config {
             (id, region) => id.or(region),
         };
 
+        let dns_bridge_secret = get("DNS_BRIDGE_SECRET");
+        if dns_bridge_secret.as_ref().is_some_and(|s| s.len() < 32) {
+            bail!("DNS_BRIDGE_SECRET must be at least 32 characters");
+        }
         let dns_addr = env("DNS_ADDR", ":53");
         Ok(Config {
             base_domain: base,
@@ -204,6 +210,7 @@ impl Config {
             cert_dir: env("CERT_DIR", "/data"),
             ttl: Duration::from_secs(3600),
             token_secret,
+            dns_bridge_secret,
             proxy_protocol: env("PROXY_PROTOCOL", "false") == "true",
             dns_rate_limit,
             dns_rate_burst,
@@ -251,6 +258,7 @@ pub(crate) mod tests {
             cert_dir: String::new(),
             ttl: Duration::from_secs(3600),
             token_secret: b"test-secret-test-secret-test-secret".to_vec(),
+            dns_bridge_secret: None,
             proxy_protocol: false,
             dns_rate_limit: 0.0,
             dns_rate_burst: 1,

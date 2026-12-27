@@ -46,6 +46,7 @@ static FAVICON: &[u8] = include_bytes!("../public/favicon.ico");
 static FAVICON_MODIFIED: LazyLock<SystemTime> = LazyLock::new(SystemTime::now);
 
 pub struct HttpHandler {
+    pub(crate) bridge: Option<crate::bridge::Bridge>,
     cfg: Arc<Config>,
     store: Arc<Store>,
     /// Per client IPv4 or IPv6 /64; `None` = unlimited.
@@ -64,6 +65,7 @@ impl HttpHandler {
                 .ok()
         });
         HttpHandler {
+            bridge: None,
             limit: Limiter::new(cfg.http_rate_limit, cfg.http_rate_burst),
             instance_id,
             cfg,
@@ -347,9 +349,16 @@ async fn serve_http<S>(h: Arc<HttpHandler>, stream: S, peer: IpAddr, tls: bool) 
 where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    let svc = service_fn(move |req| {
+    let svc = service_fn(move |req: Request<hyper::body::Incoming>| {
         let h = h.clone();
-        async move { Ok::<_, Infallible>(h.serve(req, peer, tls).await) }
+        async move {
+            if req.uri().path() == "/dns-query"
+                && let Some(bridge) = &h.bridge
+            {
+                return Ok::<_, Infallible>(bridge.serve(req).await);
+            }
+            Ok(h.serve(req, peer, tls).await)
+        }
     });
     let mut builder = auto::Builder::new(TokioExecutor::new());
     builder.http1().timer(TokioTimer::new()).header_read_timeout(HEADER_READ_TIMEOUT).max_buf_size(MAX_HEADER_BYTES);

@@ -220,6 +220,7 @@ All configuration is through environment variables.
 | `REDIS_ADDR`      | `redis:6379`            | Redis `host:port`, with `STORE=redis`.                                                |
 | `REDIS_URL`       | _(empty)_               | `redis://user:pass@host:port`. Overrides `REDIS_ADDR` when set.                       |
 | `TOKEN_SECRET`    | _(random per process)_  | HMAC key for tokens, at least 32 characters. Must match across instances.             |
+| `DNS_BRIDGE_SECRET` | _(disabled)_ | Separate secret of at least 32 characters for signed DNS queries from a Spectrum Worker. |
 | `DNS_RATE_LIMIT`  | `100`                   | DNS queries per second per source `/24` or `/56`. `0` disables.                       |
 | `DNS_RATE_BURST`  | `500`                   | DNS queries allowed at once per source `/24` or `/56`.                                |
 | `HTTP_RATE_LIMIT` | `10`                    | HTTP requests per second per client IPv4 or IPv6 `/64`. `0` disables.                 |
@@ -233,6 +234,20 @@ All configuration is through environment variables.
 
 The server refuses to start if the configuration is invalid, for example when
 `HTTP_IP` is missing or isn't an IPv4 address.
+
+### Cloudflare Spectrum
+
+To receive DNS through Spectrum, deploy `worker/ingress.mjs` with a Workers
+compatibility date of `2026-12-16` or later. Set `DNS_BRIDGE_URL` to the
+server's HTTPS endpoint, such as `https://bridge.example.com/dns-query`.
+Use a hostname outside the delegated zone so it can resolve independently.
+Store the same random `DNS_BRIDGE_SECRET` as a secret on the server and the
+Worker. Keep `TOKEN_SECRET` on the server only.
+
+Point both a TCP and a UDP Spectrum application at this Worker on port 53.
+The Worker signs the resolver address, transport, timestamp and DNS message.
+The server checks the signature and accepts timestamps within 30 seconds.
+Test both transports and the resolver report before closing direct DNS access.
 
 ### Redis cost
 

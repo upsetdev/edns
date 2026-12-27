@@ -60,6 +60,9 @@ pub struct Config {
     pub dns_bridge_secret: Option<String>,
     /// Require a PROXY protocol header on TCP listeners.
     pub proxy_protocol: bool,
+    /// The same for the HTTPS listener alone, which may sit behind its own
+    /// TLS passthrough proxy. Defaults to `proxy_protocol`.
+    pub https_proxy_protocol: bool,
     /// DNS queries/s per source /24 (IPv4) or /56 (IPv6); 0 = off.
     pub dns_rate_limit: f64,
     /// DNS queries allowed at once per source prefix.
@@ -190,6 +193,7 @@ impl Config {
             bail!("DNS_BRIDGE_SECRET must be at least 32 characters");
         }
         let dns_addr = env("DNS_ADDR", ":53");
+        let proxy_protocol = env("PROXY_PROTOCOL", "false") == "true";
         Ok(Config {
             base_domain: base,
             http_ip,
@@ -211,7 +215,8 @@ impl Config {
             ttl: Duration::from_secs(3600),
             token_secret,
             dns_bridge_secret,
-            proxy_protocol: env("PROXY_PROTOCOL", "false") == "true",
+            proxy_protocol,
+            https_proxy_protocol: get("HTTPS_PROXY_PROTOCOL").map_or(proxy_protocol, |v| v == "true"),
             dns_rate_limit,
             dns_rate_burst,
             http_rate_limit,
@@ -260,6 +265,7 @@ pub(crate) mod tests {
             token_secret: b"test-secret-test-secret-test-secret".to_vec(),
             dns_bridge_secret: None,
             proxy_protocol: false,
+            https_proxy_protocol: false,
             dns_rate_limit: 0.0,
             dns_rate_burst: 1,
             http_rate_limit: 0.0,
@@ -283,7 +289,7 @@ pub(crate) mod tests {
         assert!(cfg.enable_tls, "TLS defaults to on");
         assert_eq!(cfg.store, StoreKind::Memory);
         assert_eq!(cfg.cert_store, CertStoreKind::File);
-        assert!(!cfg.proxy_protocol);
+        assert!(!cfg.proxy_protocol && !cfg.https_proxy_protocol);
         assert_eq!((cfg.dns_rate_limit, cfg.dns_rate_burst), (100.0, 500));
         assert_eq!((cfg.http_rate_limit, cfg.http_rate_burst), (10.0, 500));
         assert_eq!(cfg.token_secret.len(), 32, "generated secret");
@@ -313,10 +319,19 @@ pub(crate) mod tests {
         assert_eq!(cfg.hostmaster, "dns.example.net.");
         assert_eq!((cfg.dns_addr.as_str(), cfg.dns_udp_addr.as_str()), (":5353", "fly-global-services:53"));
         assert_eq!((cfg.store, cfg.cert_store), (StoreKind::Redis, CertStoreKind::Redis));
-        assert!(cfg.proxy_protocol);
+        assert!(cfg.proxy_protocol && cfg.https_proxy_protocol, "HTTPS follows PROXY_PROTOCOL");
         assert_eq!((cfg.dns_rate_limit, cfg.http_rate_limit, cfg.http_rate_burst), (0.0, 0.5, 40));
         assert_eq!(cfg.token_secret, secret.as_bytes());
         assert_eq!(cfg.http_ipv6, Some("2001:db8::1".parse().unwrap()));
+    }
+
+    #[test]
+    fn https_proxy_protocol_on_its_own() {
+        for (all, https) in [("false", "true"), ("true", "false")] {
+            let vars = [("HTTP_IP", "192.0.2.10"), ("PROXY_PROTOCOL", all), ("HTTPS_PROXY_PROTOCOL", https)];
+            let cfg = load(&vars).unwrap();
+            assert_eq!((cfg.proxy_protocol, cfg.https_proxy_protocol), (all == "true", https == "true"));
+        }
     }
 
     #[test]

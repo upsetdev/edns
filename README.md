@@ -226,6 +226,7 @@ All configuration is through environment variables.
 | `HTTP_RATE_LIMIT` | `10`                    | HTTP requests per second per client IPv4 or IPv6 `/64`. `0` disables.                 |
 | `HTTP_RATE_BURST` | `500`                   | HTTP requests allowed at once per client: a 50-lookup run is about 100.               |
 | `PROXY_PROTOCOL`  | `false`                 | Require a PROXY protocol header on TCP listeners (DNS, HTTP, HTTPS).                  |
+| `HTTPS_PROXY_PROTOCOL` | `$PROXY_PROTOCOL`  | The same for the HTTPS listener alone, when only HTTPS is behind a TLS passthrough proxy. |
 | `TLS`             | `true`                  | Serve HTTPS with a Let's Encrypt certificate and redirect plain HTTP to it.           |
 | `ACME_EMAIL`      | _(empty)_               | Let's Encrypt account contact.                                                        |
 | `ACME_STAGING`    | `false`                 | Use the Let's Encrypt staging CA, for testing.                                        |
@@ -250,6 +251,11 @@ Point both a TCP and a UDP Spectrum application at this Worker on port 53.
 The Worker signs the resolver address, transport, timestamp and DNS message.
 The server checks the signature and accepts timestamps within 30 seconds.
 Test both transports and the resolver report before closing direct DNS access.
+
+Spectrum doesn't give the Worker the real address of Cloudflare's own resolver.
+Lookups through `1.1.1.1` are reported as `127.0.0.1` or `::1`
+([workerd#9103](https://github.com/cloudflare/workerd/issues/9103)). Receive DNS
+directly on port 53 if those reports must be correct.
 
 ### Redis cost
 

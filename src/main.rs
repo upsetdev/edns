@@ -94,7 +94,7 @@ async fn run() -> anyhow::Result<()> {
         };
         let certs = Arc::new(tls::CertManager::new(cfg.clone(), store.clone(), storage));
         let acceptor = tokio_rustls::TlsAcceptor::from(certs.clone().server_config()?);
-        let https_ln = Listener::bind(&cfg.https_addr, cfg.proxy_protocol, http::MAX_CONNS)
+        let https_ln = Listener::bind(&cfg.https_addr, cfg.https_proxy_protocol, http::MAX_CONNS)
             .await
             .with_context(|| format!("https {}", cfg.https_addr))?;
         tracing::info!("HTTPS listening on {}", https_ln.local_addr()?);
